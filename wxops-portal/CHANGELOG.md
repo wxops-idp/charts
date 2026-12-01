@@ -1,5 +1,21 @@
 # wxops-portal changelog
 
+## 0.1.2 - 2026-12-01
+
+> [!IMPORTANT]
+> **W'xOps Portal is archived and this is the final release of the chart.** No new features, bug fixes, security patches or dependency updates will follow, and there is no replacement portal. The portal source stays public and read-only at [wxops-idp/wxops-portal](https://github.com/wxops-idp/wxops-portal), where you can explore or fork it.
+
+Deploys the final portal release, v0.5.3 (was v0.5.2). It needs no new environment variables or values changes.
+
+### Security
+- Portal v0.5.3 closes access-control gaps in entity editing and secret writing that affect v0.2.0 to v0.5.2. Upgrade, and read the [release notes](https://github.com/wxops-idp/wxops-portal/releases/tag/v0.5.3) for the behaviour changes and what to check if you ran an affected version.
+
+### Deprecated
+- The chart is marked `deprecated: true`, so Helm warns on install and upgrade. Published versions stay available from `https://charts.wxops.cloud`.
+
+### Removed
+- The scheduled workflow that opened a pull request for each new portal release.
+
 ## 0.1.1 - 2026-10-19
 
 Same portal (0.5.2) and same image as 0.1.0, `ghcr.io/wxops-idp/wxops-portal:v0.5.2`. The image now follows `appVersion`.

@@ -5,7 +5,17 @@
 
 {{ template "chart.description" . }}
 
+> [!IMPORTANT]
+> **W'xOps Portal is archived.** Chart 0.1.2, which deploys portal v0.5.3, is the final release. No new features, bug fixes, security patches or dependency updates will follow, and there is no replacement portal. The chart stays here as part of the legacy of the W'xOps IDP ecosystem.
+>
+> The portal source stays public and read-only at [wxops-idp/wxops-portal](https://github.com/wxops-idp/wxops-portal), where you can explore or fork it.
+
 See [CHANGELOG.md](./CHANGELOG.md) for release history.
+
+## If you still run the portal
+
+- **Upgrade to chart 0.1.2.** Portal v0.5.3 closes access-control gaps that affect v0.2.0 to v0.5.2. Read the [v0.5.3 release notes](https://github.com/wxops-idp/wxops-portal/releases/tag/v0.5.3), including what to check if you ran an affected version.
+- **Audit before you deploy.** Dependencies are frozen, and the release notes list known limitations that will not be fixed. Do not rely on the portal alone to protect production.
 
 >[!NOTE]
 >This is a plain chart, not a wrapper. It deploys the [W'xOps Portal](https://github.com/wxops-idp/wxops-portal) container, pulls its secrets from a secret store through External Secrets Operator, and can be exposed through a Traefik `IngressRoute` or a standard `Ingress`. The chart version follows this repository, and `appVersion` is the portal release it deploys.
@@ -104,9 +114,9 @@ helm lint . -f values-test.yaml
 helm unittest .
 ```
 
-## Upgrading to the latest portal
+## The portal version
 
-The chart's `appVersion` is the portal release it deploys, written as the exact image tag in the registry (`v0.5.2`, with the `v`), and the image is `<image.repository>:<appVersion>`, so the two cannot disagree. A scheduled workflow in this repository checks the portal's latest release every day and opens a pull request that sets `appVersion` to a tag it has confirmed exists, together with the chart version and the changelog, so a new portal release reaches the chart repository after a person reviews and merges it. Install a newer chart version to get a newer portal, or set `image.tag` to pin another release.
+The chart's `appVersion` is the portal release it deploys, written as the exact image tag in the registry (`v0.5.2`, with the `v`), and the image is `<image.repository>:<appVersion>`, so the two cannot disagree. v0.5.3 is the last portal release, so no newer chart or image will follow. Set `image.tag` to run another build, such as one from your own fork.
 
 ## Migrating from the chart in the portal repository
 

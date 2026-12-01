@@ -1,25 +1,47 @@
 # Contributing
 
-Every pull request to `main` runs `.github/workflows/lint-test.yaml`. Releases are cut from `main` by `release.yaml`, so what passes here is what ships.
+Every pull request to `main` runs `.github/workflows/lint-test.yaml`. Releases are cut from `main` by `release.yaml`, which runs the same workflow first and publishes nothing if it fails.
 
 ## What the checks do
 
 | Check | What it catches |
 | --- | --- |
+| `check_charts.py` | A chart missing a file, a `Chart.yaml` field or unit tests that CI or the release relies on |
 | `ct lint` | `helm lint`, YAML style of `Chart.yaml` and `values.yaml`, and a missing `version` bump on a changed chart |
 | `helm unittest` | The expectations in `<chart>/tests/`, including every required parameter |
 | Render + `kubeconform` | `values-test.yaml` renders, and the manifests are valid against Kubernetes and CRD schemas |
 | `helm-docs` | `README.md` matches `README.md.gotmpl` and the `# --` comments in `values.yaml` |
+| `<chart>/tests/*_test.py` | What helm-unittest cannot see, such as a template another controller evaluates (needs Go for `dexidp`) |
+| `helm package` | A chart that does not package, or a package without its release notes |
 
 Run them locally before pushing:
 
 ```bash
+python3 .github/scripts/check_charts.py
+python3 -m unittest discover -s .github/scripts -p 'test_*.py'
+helm repo add dex https://charts.dexidp.io   # once
 helm dependency build dexidp          # once, and after changing dependencies
 helm unittest dexidp pinniped
 helm template t dexidp -f dexidp/values-test.yaml | kubeconform -strict -ignore-missing-schemas -summary
 ct lint --config ct.yaml              # needs ct, yamllint and yamale
 helm-docs --chart-search-root=. --template-files=README.md.gotmpl
 ```
+
+## Adding a chart
+
+Create a top-level directory with the chart's name. CI and the release workflow find it by its `Chart.yaml`, there is no list to add it to, and dependency repositories are read from `Chart.yaml` too. It needs:
+
+- `Chart.yaml` with `apiVersion: v2`, a `name` equal to the directory name, `version`, `appVersion` and a one-line `description`
+- `values.yaml` and `values-test.yaml`
+- `tests/` with at least one `*_test.yaml`
+- `README.md.gotmpl` and the `README.md` that helm-docs generates from it
+- `CHANGELOG.md` with a section for the version
+
+Merging to `main` publishes it.
+
+## Archiving a chart
+
+Set `deprecated: true` in `Chart.yaml`, bump `version`, say in the changelog and `README.md.gotmpl` why and where to go, then run `helm-docs` and `changelog.py sync`. The release marks the chart deprecated for Helm users and the chart table shows it as archived. Keep the directory until that release is published.
 
 ## Changing a chart
 
