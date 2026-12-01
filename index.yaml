@@ -134,6 +134,32 @@ entries:
     version: 0.1.0
   wxops-portal:
   - apiVersion: v2
+    appVersion: v0.5.3
+    created: "2026-12-01T03:31:18.81328329Z"
+    deprecated: true
+    description: A Helm chart for the W'xOps Portal, an Internal Developer Portal
+      for Kubernetes-native platform teams, with secrets from External Secrets Operator
+      and a Traefik IngressRoute.
+    digest: 35f16ec35df8fcd93e7e6660cdefdf805c06c6cf784e4b1448083a6220c67efc
+    home: https://github.com/wxops-idp/wxops-portal
+    keywords:
+    - wxops
+    - portal
+    - internal-developer-portal
+    - external-secrets
+    - traefik
+    maintainers:
+    - email: xeusnguyen@gmail.com
+      name: Xeus Nguyen
+      url: https://wiki.xeusnguyen.xyz
+    name: wxops-portal
+    sources:
+    - https://github.com/wxops-idp/wxops-portal
+    type: application
+    urls:
+    - https://github.com/wxops-idp/charts/releases/download/wxops-portal-0.1.2/wxops-portal-0.1.2.tgz
+    version: 0.1.2
+  - apiVersion: v2
     appVersion: v0.5.2
     created: "2026-10-19T04:03:26.090474574Z"
     description: A Helm chart for the W'xOps Portal, an Internal Developer Portal
@@ -183,4 +209,4 @@ entries:
     urls:
     - https://github.com/wxops-idp/charts/releases/download/wxops-portal-0.1.0/wxops-portal-0.1.0.tgz
     version: 0.1.0
-generated: "2026-10-22T02:03:04.867930189Z"
+generated: "2026-12-01T03:31:18.813307074Z"
