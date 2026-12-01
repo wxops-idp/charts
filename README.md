@@ -1,6 +1,6 @@
 # W'xOps Service and Resources Helm Charts
 
-[![Lint and Test Charts](https://github.com/wxops-idp/charts/actions/workflows/lint-test.yaml/badge.svg?branch=main)](https://github.com/wxops-idp/charts/actions/workflows/lint-test.yaml) [![Release Charts](https://github.com/wxops-idp/charts/actions/workflows/release.yaml/badge.svg?branch=main)](https://github.com/wxops-idp/charts/actions/workflows/release.yaml) [![Latest release](https://img.shields.io/github/v/release/wxops-idp/charts?include_prereleases&sort=semver)](https://github.com/wxops-idp/charts/releases) [![License](https://img.shields.io/github/license/wxops-idp/charts)](LICENSE) [![Helm](https://img.shields.io/badge/Helm-3-0F1689?logo=helm&logoColor=white)](https://helm.sh/)
+[![Lint and Test Charts](https://github.com/wxops-idp/charts/actions/workflows/lint-test.yaml/badge.svg?branch=main)](https://github.com/wxops-idp/charts/actions/workflows/lint-test.yaml) [![Release Charts](https://github.com/wxops-idp/charts/actions/workflows/release.yaml/badge.svg?branch=main)](https://github.com/wxops-idp/charts/actions/workflows/release.yaml) [![License](https://img.shields.io/github/license/wxops-idp/charts)](LICENSE) [![Helm](https://img.shields.io/badge/Helm-3-0F1689?logo=helm&logoColor=white)](https://helm.sh/)
 
 Helm charts for the W'xOps identity stack: sign in to Kubernetes with Pinniped, and give the W'xOps ecosystem OIDC sign-in against your source control through Dex.
 
@@ -15,10 +15,13 @@ The current version of each chart, with what it does and where its documentation
 | --- | --- | --- | --- | --- | --- |
 | [`pinniped`](https://github.com/wxops-idp/charts/tree/main/pinniped) | Kubernetes authentication through the Pinniped Supervisor and Concierge, with Traefik, NGINX, Gateway API or LoadBalancer exposure and optional cert-manager TLS | 0.2.0 | v0.46.0 | 2026-10-22 | [README](https://github.com/wxops-idp/charts/blob/main/pinniped/README.md) · [Changelog](https://github.com/wxops-idp/charts/blob/main/pinniped/CHANGELOG.md) |
 | [`dexidp`](https://github.com/wxops-idp/charts/tree/main/dexidp) | A thin wrapper around the upstream Dex chart. External Secrets Operator builds Dex's `config.yaml` from a secret backend such as OpenBao, so connectors and clients change without a chart change | 0.1.1 | v2.45.1 | 2026-10-16 | [README](https://github.com/wxops-idp/charts/blob/main/dexidp/README.md) · [Changelog](https://github.com/wxops-idp/charts/blob/main/dexidp/CHANGELOG.md) |
-| [`wxops-portal`](https://github.com/wxops-idp/charts/tree/main/wxops-portal) | The W'xOps Portal, an internal developer portal for Kubernetes platform teams. Secrets come from External Secrets Operator, and it is exposed through a Traefik IngressRoute or any Ingress controller | 0.1.1 | v0.5.2 | 2026-10-19 | [README](https://github.com/wxops-idp/charts/blob/main/wxops-portal/README.md) · [Changelog](https://github.com/wxops-idp/charts/blob/main/wxops-portal/CHANGELOG.md) |
+| [`wxops-portal`](https://github.com/wxops-idp/charts/tree/main/wxops-portal) (archived) | The W'xOps Portal, an internal developer portal for Kubernetes platform teams. Secrets come from External Secrets Operator, and it is exposed through a Traefik IngressRoute or any Ingress controller | 0.1.2 | v0.5.3 | 2026-12-01 | [README](https://github.com/wxops-idp/charts/blob/main/wxops-portal/README.md) · [Changelog](https://github.com/wxops-idp/charts/blob/main/wxops-portal/CHANGELOG.md) |
+
 <!-- charts:end -->
 
-Dex can be the identity provider behind Pinniped. See "Using Dex with Pinniped" in the [dexidp README](dexidp/README.md).
+A chart marked **(archived)** gets no further releases. `wxops-portal` is archived with the [W'xOps Portal project](https://github.com/wxops-idp/wxops-portal), which stays public and read-only. Its published versions remain installable as a legacy part of the W'xOps IDP ecosystem.
+
+Dex can be the identity provider behind Pinniped. See "Using Dex with Pinniped" in the [dexidp README](https://github.com/wxops-idp/charts/blob/main/dexidp/README.md).
 Pin a chart to the version in the table with `helm install <release> wxops/<chart> --version <Version>`.
 
 ## Quick start
@@ -39,12 +42,14 @@ helm install dex wxops/dexidp -n idp --create-namespace \
 
 ## How these charts are checked
 
-Every pull request runs [`lint-test.yaml`](.github/workflows/lint-test.yaml), and a chart is only released from `main` after it passes:
+Every pull request runs [`lint-test.yaml`](.github/workflows/lint-test.yaml), and a chart is only released from `main` after it passes. Charts are discovered from the repository, so a new one is checked without editing the workflows:
 
+- **Chart contents:** each chart has the files, `Chart.yaml` fields and tests that the checks and the release rely on.
 - **Lint:** `helm lint` and YAML style through chart-testing, plus a version bump for any chart that has already been released.
 - **Required parameters:** unit tests assert that each required value fails the render with a clear message. They live in `<chart>/tests/`.
 - **Render and schema:** each chart is rendered with its `values-test.yaml` and the manifests are validated with kubeconform against the Kubernetes and CRD schemas.
 - **Docs:** the chart READMEs are regenerated with helm-docs and must match.
+- **Packaging:** each chart is packaged as the release will do it, release notes included.
 
 What this does not cover: the charts are rendered and validated, not installed on a cluster in CI. The [dexidp README](dexidp/README.md) lists what has not been verified against a real External Secrets Operator and OpenBao. Test in a non-production cluster first.
 
