@@ -32,6 +32,9 @@ concurrency:
 env:
   KUBECONFORM_VERSION: v0.6.7
   HELM_UNITTEST_VERSION: v1.0.3
+  # Pinned: another version can format the generated READMEs differently and fail the up-to-date check. Change it
+  # together with `rev` in .pre-commit-config.yaml, and commit the regenerated READMEs.
+  HELM_DOCS_VERSION: v1.14.2
 
 jobs:
   lint-test:
@@ -57,6 +60,8 @@ jobs:
 
       - name: Set up helm-docs
         uses: gabe565/setup-helm-docs-action@v1
+        with:
+          version: ${{ env.HELM_DOCS_VERSION }}
 
       # Cheap and first: a new chart that lacks something the later steps or the release rely on fails here by name.
       - name: Check every chart has what CI and release need

@@ -14,7 +14,7 @@ Every pull request to `main` runs `.github/workflows/lint-test.yaml`. Releases a
 | `<chart>/tests/*_test.py` | What helm-unittest cannot see, such as a template another controller evaluates (needs Go for `dexidp`) |
 | `helm package` | A chart that does not package, or a package without its release notes |
 
-Run them locally before pushing:
+Run them locally before pushing. Use the helm-docs version pinned as `HELM_DOCS_VERSION` in the workflow, other versions can format the READMEs differently (`go install github.com/norwoodj/helm-docs/cmd/helm-docs@v1.14.2`):
 
 ```bash
 python3 .github/scripts/check_charts.py
