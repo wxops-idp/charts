@@ -9,7 +9,14 @@ on:
   workflow_dispatch:
 
 jobs:
+  # The same checks as on a pull request, on exactly what is about to be published.
+  test:
+    permissions:
+      contents: read
+    uses: ./.github/workflows/lint-test.yaml
+
   release:
+    needs: test
     permissions:
       contents: write
     runs-on: ubuntu-latest

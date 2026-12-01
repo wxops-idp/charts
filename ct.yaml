@@ -5,8 +5,6 @@ chart-dirs:
   - .
 target-branch: main
 remote: origin
-chart-repos:
-  - dex=https://charts.dexidp.io
 # A changed chart must bump `version` in Chart.yaml, otherwise chart-releaser skips it and the change never ships.
 check-version-increment: true
 # Maintainers here are listed by name and e-mail, not GitHub user names.

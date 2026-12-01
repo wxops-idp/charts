@@ -72,6 +72,11 @@ def chart_description(chart: Path) -> str:
     raise ChangelogError(f"{chart.name}/Chart.yaml has no top-level `description`")
 
 
+def is_deprecated(chart: Path) -> bool:
+    """Whether Chart.yaml marks the chart `deprecated: true`, which is how a chart is archived."""
+    return any(re.match(r"^deprecated:\s*true\s*(#.*)?$", line) for line in (chart / "Chart.yaml").read_text().splitlines())
+
+
 def version_key(version: str) -> tuple:
     """Sort key for semver, a release sorts above its own prereleases."""
     match = SEMVER_RE.match(version)
@@ -189,8 +194,9 @@ def render_table(existing: dict) -> str:
             f"[Changelog]({FILE_URL.format(chart=name, file='CHANGELOG.md')})"
         )
         what = existing.get(name) or chart_description(chart)
+        archived = " (archived)" if is_deprecated(chart) else ""
         rows.append(
-            f"| [`{name}`]({CHART_URL.format(chart=name)}) | {what} | {top['version']} "
+            f"| [`{name}`]({CHART_URL.format(chart=name)}){archived} | {what} | {top['version']} "
             f"| {chart_field(chart, 'appVersion')} | {top['date']} | {docs} |"
         )
     return "\n".join(
@@ -215,7 +221,9 @@ def generate() -> bool:
         )
     head = text[: start + len(TABLE_START)]
     block = text[start + len(TABLE_START) : end]
-    new = f"{head}\n{render_table(existing_rows(block))}\n{text[end:]}"
+    # The blank line before the end marker matters: the chart site is rendered by kramdown, which turns the whole
+    # table into a plain paragraph when a comment sits on the line directly after the last row.
+    new = f"{head}\n{render_table(existing_rows(block))}\n\n{text[end:]}"
     if new == text:
         return False
     ROOT_README.write_text(new)

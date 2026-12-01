@@ -1,46 +1,40 @@
 name: Lint and Test Charts
 
-# Runs on every pull request, so a change is checked before it is merged and released by release.yaml, and again on
-# `main` after the merge, which keeps the status badge in the README current and re-checks the merged result.
+# Runs on every pull request, so a change is checked before it is merged, again on `main` after the merge, which keeps
+# the status badge in the README current, and once more from release.yaml, which only releases when this passes.
+#
+# Nothing here names a chart: every top-level directory with a Chart.yaml is discovered, so a new chart is tested as soon
+# as it is added. There is deliberately no `paths` filter, a hand-kept list is how a chart ends up never being tested.
 on:
   pull_request:
     branches:
       - main
-    paths:
-      - "dexidp/**"
-      - "pinniped/**"
-      - "ct.yaml"
-      - "lintconf.yaml"
-      - "README.md"
-      - ".github/scripts/**"
-      - ".github/workflows/lint-test.yaml"
 
   push:
     branches:
       - main
-    paths:
-      - "dexidp/**"
-      - "pinniped/**"
-      - "ct.yaml"
-      - "lintconf.yaml"
-      - "README.md"
-      - ".github/scripts/**"
-      - ".github/workflows/lint-test.yaml"
 
   # Allows you to run this workflow manually from the Actions tab
   workflow_dispatch:
+
+  # Called by release.yaml before it publishes
+  workflow_call:
 
 permissions:
   contents: read
 
 concurrency:
-  group: lint-test-${{ github.ref }}
+  # The workflow name keeps a run called by release.yaml out of the group of the direct run on the same ref.
+  group: lint-test-${{ github.workflow }}-${{ github.ref }}
   # Only a newer push to a PR makes an older run pointless. Every run on main is kept, so the badge is never "cancelled".
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   KUBECONFORM_VERSION: v0.6.7
   HELM_UNITTEST_VERSION: v1.0.3
+  # Pinned: another version can format the generated READMEs differently and fail the up-to-date check. Change it
+  # together with `rev` in .pre-commit-config.yaml, and commit the regenerated READMEs.
+  HELM_DOCS_VERSION: v1.14.2
 
 jobs:
   lint-test:
@@ -66,6 +60,12 @@ jobs:
 
       - name: Set up helm-docs
         uses: gabe565/setup-helm-docs-action@v1
+        with:
+          version: ${{ env.HELM_DOCS_VERSION }}
+
+      # Cheap and first: a new chart that lacks something the later steps or the release rely on fails here by name.
+      - name: Check every chart has what CI and release need
+        run: python3 .github/scripts/check_charts.py
 
       - name: Install kubeconform and helm-unittest
         run: |
@@ -73,9 +73,14 @@ jobs:
             | sudo tar -xz -C /usr/local/bin kubeconform
           helm plugin install https://github.com/helm-unittest/helm-unittest --version "${HELM_UNITTEST_VERSION}" --verify=false
 
+      # Repositories come from the `dependencies` of each Chart.yaml. Helm matches them by URL, so the alias is free.
       - name: Build chart dependencies
         run: |
-          helm repo add dex https://charts.dexidp.io
+          number=0
+          for url in $(sed -nE 's/^[[:space:]-]*repository:[[:space:]]*"?(https?:[^"[:space:]]+).*/\1/p' */Chart.yaml | sort -u); do
+            number=$((number + 1))
+            helm repo add "dependency-${number}" "$url"
+          done
           for chart in */Chart.yaml; do
             helm dependency build "$(dirname "$chart")"
           done
@@ -136,6 +141,22 @@ jobs:
             helm unittest "$(dirname "$chart")"
           done
 
+      # For what helm-unittest cannot see, such as a template another controller evaluates: any <chart>/tests/*_test.py.
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: stable
+          cache: false
+
+      - name: Run chart test scripts
+        run: |
+          for test in */tests/*_test.py; do
+            [[ -e "$test" ]] || continue
+            echo "::group::$test"
+            python3 "$test"
+            echo "::endgroup::"
+          done
+
       # Renders each chart with its values-test.yaml and validates the manifests against the Kubernetes and CRD schemas.
       # Pinniped's own CRDs have no published schema, so kinds without one are skipped rather than failed.
       - name: Render and validate manifests
@@ -171,3 +192,17 @@ jobs:
             echo "::error::README.md is out of date. Run helm-docs and commit the result."
             exit 1
           }
+
+      # A rehearsal of release.yaml without publishing: every chart packages, and the package carries the release notes
+      # that become the body of its GitHub release (a .helmignore rule could drop them).
+      - name: Package charts as the release will
+        run: |
+          for chart in */Chart.yaml; do
+            dir="$(dirname "$chart")"
+            python3 .github/scripts/changelog.py notes "$dir" > "$dir/RELEASE-NOTES.md"
+            helm package "$dir" --destination "$RUNNER_TEMP/packages/$dir"
+            tar -tzf "$RUNNER_TEMP/packages/$dir"/*.tgz | grep -x "$dir/RELEASE-NOTES.md" > /dev/null || {
+              echo "::error::${dir}: RELEASE-NOTES.md is not in the package, check ${dir}/.helmignore"
+              exit 1
+            }
+          done
